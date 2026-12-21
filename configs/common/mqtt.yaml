@@ -1,0 +1,107 @@
+esphome:
+  on_boot:
+    then:
+      - lambda: |-
+          auto *mqtt = id(mqtt_client);
+
+          char buf[ESPHOME_DEVICE_NAME_MAX_LEN + 1];
+          const std::string topic_prefix(str_sanitize_to(buf, App.get_name().c_str()));
+          const std::string status_topic = topic_prefix + "/status";
+
+          mqtt->set_topic_prefix(topic_prefix);
+          id(topic_prefix_sensor).publish_state(topic_prefix);
+
+          mqtt->set_birth_message({status_topic, "online", 1, true});
+          mqtt->set_last_will({status_topic, "offline", 1, true});
+          mqtt->set_shutdown_message({status_topic, "offline", 1, true});
+
+          mqtt->set_broker_address(id(mqtt_broker).state.c_str());
+          mqtt->set_broker_port(id(mqtt_port).state);
+          mqtt->set_username(id(mqtt_username).state.c_str());
+          mqtt->set_password(id(mqtt_password).state.c_str());
+
+mqtt:
+  id: mqtt_client
+  broker: ""
+  log_topic: null
+  topic_prefix: null
+
+text_sensor:
+  - platform: template
+    name: "Topic Prefix"
+    id: topic_prefix_sensor
+    update_interval: never
+    state_topic: null
+    web_server:
+      sorting_weight: 0
+      sorting_group_id: sorting_group_mqtt
+
+text:
+  - platform: template
+    name: MQTT Broker
+    id: mqtt_broker
+    mode: text
+    min_length: 1
+    max_length: 24
+    initial_value: 192.168.1.2
+    optimistic: true
+    restore_value: true
+    state_topic: null
+    web_server:
+      sorting_weight: 1
+      sorting_group_id: sorting_group_mqtt
+  - platform: template
+    name: MQTT Username
+    id: mqtt_username
+    mode: text
+    min_length: 0
+    max_length: 32
+    optimistic: true
+    restore_value: true
+    state_topic: null
+    web_server:
+      sorting_weight: 4
+      sorting_group_id: sorting_group_mqtt
+  - platform: template
+    name: MQTT Password
+    id: mqtt_password
+    mode: password
+    min_length: 0
+    max_length: 32
+    optimistic: true
+    restore_value: true
+    state_topic: null
+    web_server:
+      sorting_weight: 5
+      sorting_group_id: sorting_group_mqtt
+
+number:
+  - platform: template
+    name: MQTT Port
+    id: mqtt_port
+    mode: box
+    min_value: 1
+    max_value: 65535
+    step: 1
+    initial_value: 1883
+    optimistic: true
+    restore_value: true
+    state_topic: null
+    web_server:
+      sorting_weight: 3
+      sorting_group_id: sorting_group_mqtt
+
+button:
+  - platform: template
+    name: Save MQTT
+    web_server:
+      sorting_weight: 6
+      sorting_group_id: sorting_group_mqtt
+    on_press:
+      - mqtt.disable:
+      - lambda: |-
+          id(mqtt_client).set_broker_address(id(mqtt_broker).state.c_str());
+          id(mqtt_client).set_broker_port(id(mqtt_port).state);
+          id(mqtt_client).set_username(id(mqtt_username).state.c_str());
+          id(mqtt_client).set_password(id(mqtt_password).state.c_str());
+      - mqtt.enable:

@@ -1,0 +1,47 @@
+#!/bin/sh
+set -eu
+
+REPO="quanttrinh/iot"
+MODELS="yx-ws01 globe-50329-esp8285"
+LOCK_DIR="/tmp/esphome-ota.lock"
+TMP_FW="/tmp/esphome-ota.fw"
+
+trap 'rm -f "$TMP_FW"; rmdir "$LOCK_DIR" 2>/dev/null || true' EXIT INT TERM HUP
+mkdir "$LOCK_DIR" 2>/dev/null || exit 0
+
+for model in $MODELS; do
+  devices=$(ubus call luci-rpc getDHCPLeases | jq -r --arg m "$model" \
+  '.dhcp_leases[] | select(.hostname == $m or (.hostname | startswith($m + "-"))) | "\(.ipaddr):\(.hostname)"')
+  [ -n "$devices" ] || continue
+
+  line=$(curl -fsSL --max-time 20 "https://github.com/${REPO}/releases/latest/download/${model}-manifest.json" | \
+    jq -er 'select((.url | test("^https://")) and (.md5 | test("^[0-9a-fA-F]{32}$"))) | "\(.version) \(.url) \(.md5)"') || continue
+  read -r version url md5 <<EOF
+$line
+EOF
+
+  fw_ready=0
+  for dev in $devices; do
+    ip="${dev%%:*}"
+    name="${dev#*:}"
+
+    dev_model=$(curl -fsS --max-time 5 "http://${ip}/text_sensor/device_model" | jq -r '.value') || continue
+    [ "$dev_model" = "$model" ] || { logger -t esphome-ota "Model mismatch on $name ($ip): got '$dev_model'"; continue; }
+
+    cur_ver=$(curl -fsS --max-time 5 "http://${ip}/text_sensor/firmware_version" | jq -r '.value') || continue
+    [ "$cur_ver" != "dev" ] && [ "$(printf '%s\n%s\n' "$version" "$cur_ver" | sort | tail -n1)" = "$cur_ver" ] && continue
+
+    if [ "$fw_ready" -eq 0 ]; then
+      curl -fsSL --max-time 60 -o "$TMP_FW" "$url" || break
+      [ "$(md5sum "$TMP_FW" | awk '{print $1}')" = "$md5" ] || { logger -t esphome-ota "MD5 mismatch: $model"; break; }
+      fw_ready=1
+    fi
+
+    if curl -fsS --max-time 60 -F "update=@${TMP_FW}" "http://${ip}/update" >/dev/null; then
+      logger -t esphome-ota "Flashed $name ($ip): $cur_ver -> $version"
+    else
+      logger -t esphome-ota "Upload failed: $name ($ip)"
+    fi
+  done
+  rm -f "$TMP_FW"
+done

@@ -1,0 +1,77 @@
+wifi:
+  ap:
+
+captive_portal:
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: IP Address
+      state_topic: null
+      web_server:
+        sorting_weight: 0
+        sorting_group_id: sorting_group_wifi
+    mac_address:
+      name: MAC Address
+      state_topic: null
+      web_server:
+        sorting_weight: 1
+        sorting_group_id: sorting_group_wifi
+    ssid:
+      name: Connected SSID
+      state_topic: null
+      web_server:
+        sorting_weight: 2
+        sorting_group_id: sorting_group_wifi
+    bssid:
+      name: Connected BSSID
+      state_topic: null
+      web_server:
+        sorting_weight: 3
+        sorting_group_id: sorting_group_wifi
+
+sensor:
+  - platform: wifi_signal
+    name: Wifi Signal
+    update_interval: 15s
+    state_topic: null
+    web_server:
+      sorting_weight: 4
+      sorting_group_id: sorting_group_wifi
+
+text:
+  - platform: template
+    name: WiFi SSID
+    id: wifi_ssid_input
+    mode: text
+    min_length: 1
+    max_length: 32
+    optimistic: true
+    state_topic: null
+    web_server:
+      sorting_weight: 5
+      sorting_group_id: sorting_group_wifi
+  - platform: template
+    name: WiFi Password
+    id: wifi_password_input
+    mode: password
+    min_length: 0
+    max_length: 63
+    optimistic: true
+    state_topic: null
+    web_server:
+      sorting_weight: 6
+      sorting_group_id: sorting_group_wifi
+
+button:
+  - platform: template
+    name: Save WiFi
+    web_server:
+      sorting_weight: 7
+      sorting_group_id: sorting_group_wifi
+    on_press:
+      - wifi.configure:
+          ssid: !lambda 'return id(wifi_ssid_input).state;'
+          password: !lambda 'return id(wifi_password_input).state;'
+          save: true
+          timeout: 30s
