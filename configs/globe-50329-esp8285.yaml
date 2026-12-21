@@ -3,7 +3,6 @@ packages:
     file: common/base.yaml
     vars:
       device_model: globe-50329-esp8285
-      device_name: globe-50329
       device_friendly_name: Globe Smart Plug (50329)
   button: !include
     file: common/button.yaml

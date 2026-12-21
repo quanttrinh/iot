@@ -3,7 +3,6 @@ packages:
     file: common/base.yaml
     vars:
       device_model: yx-ws01-bk7231n
-      device_name: yx-ws01
       device_friendly_name: YX-WS01 Smart Plug
   button: !include
     file: common/button.yaml
