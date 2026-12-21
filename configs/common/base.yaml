@@ -44,34 +44,7 @@ safe_mode:
   num_attempts: 5
   reboot_timeout: 5min
 
-button:
-  - platform: restart
-    name: Restart
-    id: restart_button
-    web_server:
-      sorting_weight: 1
-      sorting_group_id: sorting_group_device
-  - platform: safe_mode
-    name: "Restart (Safe Mode)"
-    web_server:
-      sorting_weight: 2
-      sorting_group_id: sorting_group_device
-  - platform: factory_reset
-    name: Restart with Factory Default Settings
-    id: factory_reset_button
-    web_server:
-      sorting_weight: 3
-      sorting_group_id: sorting_group_device
-
 text_sensor:
-  - platform: version
-    name: "ESPHome Version"
-    hide_timestamp: true
-    hide_hash: true
-    state_topic: null
-    web_server:
-      sorting_weight: 1
-      sorting_group_id: sorting_group_device
   - platform: template
     id: device_model
     name: "Model"
@@ -89,4 +62,31 @@ text_sensor:
     state_topic: null
     web_server:
       sorting_weight: 1
+      sorting_group_id: sorting_group_device
+  - platform: version
+    name: "ESPHome Version"
+    hide_timestamp: true
+    hide_hash: true
+    state_topic: null
+    web_server:
+      sorting_weight: 2
+      sorting_group_id: sorting_group_device
+
+button:
+  - platform: restart
+    name: Restart
+    id: restart_button
+    web_server:
+      sorting_weight: 10
+      sorting_group_id: sorting_group_device
+  - platform: safe_mode
+    name: "Restart (Safe Mode)"
+    web_server:
+      sorting_weight: 11
+      sorting_group_id: sorting_group_device
+  - platform: factory_reset
+    name: Restart with Factory Default Settings
+    id: factory_reset_button
+    web_server:
+      sorting_weight: 12
       sorting_group_id: sorting_group_device

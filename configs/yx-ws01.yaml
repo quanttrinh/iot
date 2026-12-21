@@ -52,5 +52,5 @@ text_sensor:
       name: LibreTiny Version
       state_topic: null
       web_server:
-        sorting_weight: 2
+        sorting_weight: 3
         sorting_group_id: sorting_group_device
