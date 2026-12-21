@@ -1,3 +1,6 @@
+substitutions:
+  firmware_version: dev
+
 packages:
   wifi: !include wifi.yaml
   mqtt: !include mqtt.yaml
@@ -7,14 +10,14 @@ esphome:
   name: ${device_model}
   friendly_name: ${device_friendly_name}
   on_boot:
-    priority: -100
-    then:
-      - text_sensor.template.publish:
-          id: device_model
-          state: "${device_model}"
-      - text_sensor.template.publish:
-          id: firmware_version
-          state: "${firmware_version}"
+    - priority: -100
+      then:
+        - text_sensor.template.publish:
+            id: device_model
+            state: "${device_model}"
+        - text_sensor.template.publish:
+            id: firmware_version
+            state: "${firmware_version}"
 
 logger:
 
@@ -35,10 +38,6 @@ web_server:
     - id: sorting_group_device
       name: "Device"
       sorting_weight: 40
-
-ota:
-  - platform: esphome
-  - platform: web_server
 
 safe_mode:
   num_attempts: 5

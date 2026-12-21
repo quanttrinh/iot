@@ -40,7 +40,7 @@ jobs:
           ver="${INPUT_VER:-$(curl -fsSL https://pypi.org/pypi/esphome/json | jq -r '.info.version')}"
           echo "esphome_version=$ver" >> "$GITHUB_OUTPUT"
           echo "tag=v$(date -u +%y.%m.%d-%H%M)" >> "$GITHUB_OUTPUT"
-          configs=$(find configs -maxdepth 1 -name '*.yaml' ! -name 'secrets.yaml' | sort | jq -R -s -c 'split("\n")[:-1]')
+          configs=$(find configs/devices -maxdepth 1 -name '*.yaml' ! -name 'secrets.yaml' | sort | jq -R -s -c 'split("\n")[:-1]')
           echo "configs=$configs" >> "$GITHUB_OUTPUT"
 
   build:
@@ -64,7 +64,7 @@ jobs:
         with:
           path: |
             ~/.platformio
-            configs/.esphome/build
+            configs/devices/.esphome/build
           key: pio-${{ runner.os }}-${{ needs.discover.outputs.esphome_version }}-${{ hashFiles(matrix.config, 'configs/common/**') }}
           restore-keys: |
             pio-${{ runner.os }}-${{ needs.discover.outputs.esphome_version }}-
@@ -75,14 +75,27 @@ jobs:
             esphome -s firmware_version "${{ needs.discover.outputs.tag }}" \
             compile "${{ matrix.config }}"
 
-      - name: Collect OTA firmware
+      - name: Collect firmware
         run: |
           model=$(basename "${{ matrix.config }}" .yaml)
+          build_dir="configs/devices/.esphome/build/${model}"
           mkdir -p dist
-          fw=$(find configs/.esphome/build -type f \( -name '*.ota.uf2' -o -name 'firmware.ota.bin' -o -name 'firmware.bin' \) | head -n1)
-          [ -n "$fw" ] || { echo "No firmware binary found"; exit 1; }
-          ext="${fw##*.}"
-          cp "$fw" "dist/${model}.${ext}"
+          full_fw=$(find "$build_dir" -type f -name 'firmware.uf2' -print -quit)
+          [ -n "$full_fw" ] || full_fw=$(find "$build_dir" -type f -name 'firmware.factory.uf2' -print -quit)
+          [ -n "$full_fw" ] || full_fw=$(find "$build_dir" -type f -name 'firmware.factory.bin' -print -quit)
+          [ -n "$full_fw" ] || { echo "No full firmware found for $model"; exit 1; }
+
+          ota_fw=$(find "$build_dir" -type f -name '*.ota.uf2' -print -quit)
+          [ -n "$ota_fw" ] || ota_fw=$(find "$build_dir" -type f -name 'firmware.ota.bin' -print -quit)
+          if [ -z "$ota_fw" ] && [ "${full_fw##*.}" = uf2 ]; then
+            ota_fw="$full_fw"
+          fi
+          [ -n "$ota_fw" ] || ota_fw=$(find "$build_dir" -type f -name 'firmware.bin' -print -quit)
+          cp "$full_fw" "dist/${model}.full.${full_fw##*.}"
+
+          if [ -n "$ota_fw" ] && [ "$ota_fw" != "$full_fw" ]; then
+            cp "$ota_fw" "dist/${model}.ota.${ota_fw##*.}"
+          fi
 
       - uses: actions/upload-artifact@v7
         with:
@@ -106,13 +119,33 @@ jobs:
           TAG: ${{ needs.discover.outputs.tag }}
           REPO: ${{ github.repository }}
         run: |
-          for fw in release/*; do
-            file=$(basename "$fw")
-            model="${file%.*}"
-            md5=$(md5sum "$fw" | awk '{print $1}')
-            url="https://github.com/${REPO}/releases/download/${TAG}/${file}"
-            jq -n --arg v "$TAG" --arg u "$url" --arg m "$md5" \
-              '{version: $v, url: $u, md5: $m}' > "release/${model}-manifest.json"
+          for full in release/*.full.*; do
+            [ -f "$full" ] || continue
+            full_file=$(basename "$full")
+            model="${full_file%%.full.*}"
+            full_md5=$(md5sum "$full" | awk '{print $1}')
+            full_url="https://github.com/${REPO}/releases/download/${TAG}/${full_file}"
+            ota_url=
+            ota=$(find release -maxdepth 1 -type f -name "${model}.ota.*" -print -quit)
+            if [ -n "$ota" ]; then
+              ota_file=$(basename "$ota")
+              ota_md5=$(md5sum "$ota" | awk '{print $1}')
+              ota_url="https://github.com/${REPO}/releases/download/${TAG}/${ota_file}"
+            elif [ "${full##*.}" = uf2 ]; then
+              ota_md5="$full_md5"
+              ota_url="$full_url"
+            fi
+
+            if [ -n "$ota_url" ]; then
+              jq -n --arg v "$TAG" --arg ou "$ota_url" --arg om "$ota_md5" \
+                --arg fu "$full_url" --arg fm "$full_md5" \
+                '{version: $v, ota: {url: $ou, md5: $om}, full: {url: $fu, md5: $fm}}' \
+                > "release/${model}-manifest.json"
+            else
+              jq -n --arg v "$TAG" --arg fu "$full_url" --arg fm "$full_md5" \
+                '{version: $v, full: {url: $fu, md5: $fm}}' \
+                > "release/${model}-manifest.json"
+            fi
           done
 
       - uses: softprops/action-gh-release@v3

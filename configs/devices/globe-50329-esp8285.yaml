@@ -1,0 +1,63 @@
+substitutions:
+  device_model: globe-50329-esp8285
+  device_friendly_name: Globe Smart Plug (50329)
+
+packages:
+  base: !include ../common/base.yaml
+  ota: !include
+    file: ../common/ota.yaml
+    vars:
+      ota_script_id: ota_flash
+  button: !include
+    file: ../common/button.yaml
+    vars:
+      button_id: main_button
+      switch_id: main_switch
+      button_pin:
+        number: GPIO14
+        mode:
+          input: true
+  switch: !include
+    file: ../common/switch.yaml
+    vars:
+      switch_name: Switch
+      switch_id: main_switch
+      topic_name: switch
+      switch_pin:
+        number: GPIO12
+      on_turn_on:
+        light.turn_on: status_light
+      on_turn_off:
+        light.turn_off: status_light
+
+esp8266:
+  board: esp8285
+  framework:
+    version: latest
+
+light:
+  - platform: status_led
+    id: status_light
+    internal: true
+    pin: 
+      number: GPIO4
+      inverted: true
+
+http_request:
+  follow_redirects: true
+  verify_ssl: false
+  timeout: 30s
+
+ota:
+  - platform: http_request
+
+script:
+  - id: ota_flash
+    mode: single
+    parameters:
+      url: string
+      md5: string
+    then:
+      - ota.http_request.flash:
+          url: !lambda 'return url;'
+          md5: !lambda 'return md5;'
