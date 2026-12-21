@@ -2,16 +2,19 @@
 set -eu
 
 REPO="quanttrinh/iot"
-MODELS="yx-ws01 globe-50329-esp8285"
 LOCK_DIR="/tmp/esphome-ota.lock"
 TMP_FW="/tmp/esphome-ota.fw"
 
 trap 'rm -f "$TMP_FW"; rmdir "$LOCK_DIR" 2>/dev/null || true' EXIT INT TERM HUP
 mkdir "$LOCK_DIR" 2>/dev/null || exit 0
 
+models=$(curl -fsSL --max-time 20 "https://api.github.com/repos/${REPO}/releases/latest" | \
+  jq -r '.assets[]?.name | select(endswith("-manifest.json")) | rtrimstr("-manifest.json")')
+[ -n "$models" ] || exit 0
+
 leases=$(ubus call luci-rpc getDHCPLeases)
 
-for model in $MODELS; do
+for model in $models; do
   devices=$(printf '%s' "$leases" | jq -r --arg m "$model" \
     '.dhcp_leases[] | select((.hostname // "") | . == $m or startswith($m + "-")) | "\(.ipaddr):\(.hostname)"')
   [ -n "$devices" ] || continue
