@@ -28,10 +28,10 @@ EOF
     ip="${dev%%:*}"
     name="${dev#*:}"
 
-    dev_model=$(curl -fsS --max-time 5 "http://${ip}/text_sensor/device_model" | jq -er '.value // empty') || continue
+    dev_model=$(curl -fsS --max-time 5 "http://${ip}/text_sensor/Model" | jq -er '.value // empty') || continue
     [ "$dev_model" = "$model" ] || { logger -t esphome-ota "Model mismatch on $name ($ip): got '$dev_model'"; continue; }
 
-    cur_ver=$(curl -fsS --max-time 5 "http://${ip}/text_sensor/firmware_version" | jq -er '.value // empty') || continue
+    cur_ver=$(curl -fsS --max-time 5 "http://${ip}/text_sensor/Firmware%20Version" | jq -er '.value // empty') || continue
     [ "$cur_ver" != "dev" ] && [ "$(printf '%s\n%s\n' "$version" "$cur_ver" | sort | tail -n1)" = "$cur_ver" ] && continue
 
     if [ "$fw_ready" -eq 0 ]; then
