@@ -1,0 +1,24 @@
+switch:
+  - platform: gpio
+    name: ${switch_name}
+    id: ${switch_id}
+    pin: ${switch_pin}
+    on_turn_on:
+      then: ${on_turn_on}
+    on_turn_off:
+      then: ${on_turn_off}
+    state_topic: !lambda 'return id(mqtt_client).get_topic_prefix() + "/${topic_name}/state";'
+    command_topic: !lambda 'return id(mqtt_client).get_topic_prefix() + "/${topic_name}/command";'
+    retain: true
+    command_retain: false
+    qos: 1
+    subscribe_qos: 1
+
+mqtt:
+  on_connect:
+    - wait_until: mqtt.connected
+    - mqtt.publish:
+        topic: !lambda 'return id(mqtt_client).get_topic_prefix() + "/${topic_name}/state";'
+        payload: !lambda 'return id(${switch_id}).state ? "ON" : "OFF";'
+        qos: 1
+        retain: true
