@@ -17,7 +17,7 @@ for model in $MODELS; do
   [ -n "$devices" ] || continue
 
   line=$(curl -fsSL --max-time 20 "https://github.com/${REPO}/releases/latest/download/${model}-manifest.json" | \
-    jq -er 'select(((.version // "") != "") and ((.url // "") | test("^https://")) and ((.md5 // "") | test("^[0-9a-fA-F]{32}$"))) | "\(.version) \(.url) \(.md5)"') || continue
+    jq -er 'select(((.version // "") != "") and ((.url // "") | startswith("https://")) and ((.md5 // "") | length == 32)) | "\(.version) \(.url) \(.md5)"') || continue
   read -r version url md5 <<EOF
 $line
 EOF
