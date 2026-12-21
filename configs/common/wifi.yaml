@@ -74,4 +74,4 @@ button:
           ssid: !lambda 'return id(wifi_ssid_input).state;'
           password: !lambda 'return id(wifi_password_input).state;'
           save: true
-          timeout: 30s
+          timeout: 60s
