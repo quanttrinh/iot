@@ -1,6 +1,3 @@
-substitutions:
-  ota_script_id: ota_flash
-
 web_server:
 
 ota:

@@ -35,6 +35,7 @@ CONFIG_SCHEMA = cv.All(
             cv.Required(CONF_MD5): cv.templatable(cv.string),
         }
     ),
+    synchronous=False,
 )
 async def flash_to_code(config, action_id, template_arg, args):
     parent = await cg.get_variable(config[CONF_ID])

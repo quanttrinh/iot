@@ -1,9 +1,9 @@
+substitutions:
+  device_model: globe-50329-esp8285
+  device_friendly_name: Globe Smart Plug (50329)
+
 packages:
-  base: !include
-    file: ../common/base.yaml
-    vars:
-      device_model: globe-50329-esp8285
-      device_friendly_name: Globe Smart Plug (50329)
+  base: !include ../common/base.yaml
   ota: !include
     file: ../common/ota.yaml
     vars:
@@ -26,9 +26,9 @@ packages:
       switch_pin:
         number: GPIO12
       on_turn_on:
-        - light.turn_on: status_light
+        light.turn_on: status_light
       on_turn_off:
-        - light.turn_off: status_light
+        light.turn_off: status_light
 
 esp8266:
   board: esp8285

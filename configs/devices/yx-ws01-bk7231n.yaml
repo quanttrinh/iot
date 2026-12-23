@@ -1,9 +1,9 @@
+substitutions:
+  device_model: yx-ws01-bk7231n
+  device_friendly_name: YX-WS01 Smart Plug
+
 packages:
-  base: !include
-    file: ../common/base.yaml
-    vars:
-      device_model: yx-ws01-bk7231n
-      device_friendly_name: YX-WS01 Smart Plug
+  base: !include ../common/base.yaml
   ota: !include
     file: ../common/ota.yaml
     vars:
@@ -28,9 +28,9 @@ packages:
       switch_pin:
         number: P7
       on_turn_on:
-        - light.turn_on: status_light
+        light.turn_on: status_light
       on_turn_off:
-        - light.turn_off: status_light
+        light.turn_off: status_light
 
 external_components:
   - source:
