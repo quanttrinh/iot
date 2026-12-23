@@ -13,6 +13,11 @@ MQTT_PASS="${MQTT_PASS:-}"
 
 LAN_IFACE="${LAN_IFACE:-lan}"
 
+if ! command -v mosquitto_pub >/dev/null 2>&1; then
+  logger -t esphome-ota "mosquitto_pub not found; install the Mosquitto client package"
+  exit 1
+fi
+
 exec 9>"$LOCK_FILE"
 flock -n 9 || exit 0
 
