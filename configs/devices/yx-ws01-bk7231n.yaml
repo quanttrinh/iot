@@ -65,7 +65,7 @@ text_sensor:
         sorting_group_id: sorting_group_device
 
 bk_http_ota:
-  timeout: 10s
+  http_timeout: 10s
   stall_timeout: 15s
 
 script:
