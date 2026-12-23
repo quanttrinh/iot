@@ -1,6 +1,10 @@
 packages:
   wifi: !include wifi.yaml
   mqtt: !include mqtt.yaml
+  ota: !include
+    file: ota.yaml
+    vars:
+      device_model: ${device_model}
 
 esphome:
   name_add_mac_suffix: true
@@ -35,10 +39,6 @@ web_server:
     - id: sorting_group_device
       name: "Device"
       sorting_weight: 40
-
-ota:
-  - platform: esphome
-  - platform: web_server
 
 safe_mode:
   num_attempts: 5

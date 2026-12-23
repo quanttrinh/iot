@@ -1,0 +1,19 @@
+http_request:
+  timeout: 30s
+
+ota:
+  - platform: web_server
+  - platform: http_request
+
+mqtt:
+  on_json_message:
+    - topic: ota/${device_model}/update
+      qos: 1
+      then:
+        - if:
+            condition:
+              lambda: 'return x.containsKey("url") && x.containsKey("md5");'
+            then:
+              - ota.http_request.flash:
+                  url: !lambda 'return x["url"].as<std::string>();'
+                  md5: !lambda 'return x["md5"].as<std::string>();'
