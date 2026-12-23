@@ -44,8 +44,10 @@ light:
       inverted: true
 
 http_request:
+  follow_redirects: true
   verify_ssl: false
   timeout: 30s
+  buffer_size_rx: 4096
 
 ota:
   - platform: http_request

@@ -1,24 +1,52 @@
-switch:
-  - platform: gpio
-    name: ${switch_name}
-    id: ${switch_id}
-    pin: ${switch_pin}
-    on_turn_on:
-      then: ${on_turn_on}
-    on_turn_off:
-      then: ${on_turn_off}
-    state_topic: !lambda 'return id(mqtt_client).get_topic_prefix() + "/${topic_name}/state";'
-    command_topic: !lambda 'return id(mqtt_client).get_topic_prefix() + "/${topic_name}/command";'
-    retain: true
-    command_retain: false
-    qos: 1
-    subscribe_qos: 1
-
 mqtt:
   on_connect:
-    - wait_until: mqtt.connected
     - mqtt.publish:
         topic: !lambda 'return id(mqtt_client).get_topic_prefix() + "/${topic_name}/state";'
         payload: !lambda 'return id(${switch_id}).state ? "ON" : "OFF";'
         qos: 1
         retain: true
+  on_message:
+    - topic: "+/${topic_name}/command"
+      qos: 1
+      then:
+        - lambda: |-
+            std::string expected_topic = id(mqtt_client).get_topic_prefix() + "/${topic_name}/command";
+            if (topic == expected_topic) {
+              if (x == "ON") {
+                id(${switch_id}).turn_on();
+              } else if (x == "OFF") {
+                id(${switch_id}).turn_off();
+              }
+            }
+
+switch:
+  - platform: gpio
+    name: ${switch_name}
+    id: ${switch_id}
+    pin: ${switch_pin}
+    state_topic: null
+    command_topic: null
+    on_turn_on:
+      then:
+        - if:
+            condition:
+              mqtt.connected:
+            then:
+              - ${on_turn_on}
+              - mqtt.publish:
+                  topic: !lambda 'return id(mqtt_client).get_topic_prefix() + "/${topic_name}/state";'
+                  payload: "ON"
+                  qos: 1
+                  retain: true
+    on_turn_off:
+      then:
+        - if:
+            condition:
+              mqtt.connected:
+            then:
+              - ${on_turn_off}
+              - mqtt.publish:
+                  topic: !lambda 'return id(mqtt_client).get_topic_prefix() + "/${topic_name}/state";'
+                  payload: "OFF"
+                  qos: 1
+                  retain: true

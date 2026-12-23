@@ -1,18 +1,23 @@
 esphome:
   on_boot:
+    priority: -100
     then:
+      - mqtt.disable:
       - lambda: |-
           auto *mqtt = id(mqtt_client);
           id(topic_prefix_sensor).publish_state(mqtt->get_topic_prefix());
 
-          mqtt->set_broker_address(id(mqtt_broker).state.c_str());
-          mqtt->set_broker_port(id(mqtt_port).state);
-          mqtt->set_username(id(mqtt_username).state.c_str());
-          mqtt->set_password(id(mqtt_password).state.c_str());
+          if (!id(mqtt_broker).state.empty()) {
+            mqtt->set_broker_address(id(mqtt_broker).state.c_str());
+            mqtt->set_broker_port(id(mqtt_port).state);
+            mqtt->set_username(id(mqtt_username).state.c_str());
+            mqtt->set_password(id(mqtt_password).state.c_str());
+          }
+      - mqtt.enable:
 
 mqtt:
   id: mqtt_client
-  broker: ""
+  broker: "0.0.0.0"
   log_topic: null
 
 text_sensor:
