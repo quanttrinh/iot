@@ -1,11 +1,15 @@
 packages:
   base: !include
-    file: common/base.yaml
+    file: ../common/base.yaml
     vars:
       device_model: yx-ws01-bk7231n
       device_friendly_name: YX-WS01 Smart Plug
+  ota: !include
+    file: ../common/ota.yaml
+    vars:
+      ota_script_id: ota_flash
   button: !include
-    file: common/button.yaml
+    file: ../common/button.yaml
     vars:
       button_id: main_button
       switch_id: main_switch
@@ -16,7 +20,7 @@ packages:
           input: true
           pullup: true
   switch: !include
-    file: common/switch.yaml
+    file: ../common/switch.yaml
     vars:
       switch_name: Switch
       switch_id: main_switch
@@ -27,6 +31,12 @@ packages:
         - light.turn_on: status_light
       on_turn_off:
         - light.turn_off: status_light
+
+external_components:
+  - source:
+      type: local
+      path: ../../components
+    components: [ bk_http_ota ]
 
 bk72xx:
   board: generic-bk7231n-qfn32-tuya
@@ -53,3 +63,18 @@ text_sensor:
       web_server:
         sorting_weight: 3
         sorting_group_id: sorting_group_device
+
+bk_http_ota:
+  timeout: 10s
+  stall_timeout: 15s
+
+script:
+  - id: ota_flash
+    mode: single
+    parameters:
+      url: string
+      md5: string
+    then:
+      - bk_http_ota.flash:
+          url: !lambda 'return url;'
+          md5: !lambda 'return md5;'

@@ -1,19 +1,37 @@
-http_request:
-  timeout: 30s
+substitutions:
+  ota_script_id: ota_flash
+
+web_server:
 
 ota:
   - platform: web_server
-  - platform: http_request
 
 mqtt:
   on_json_message:
-    - topic: ota/${device_model}/update
-      qos: 1
-      then:
-        - if:
-            condition:
-              lambda: 'return x.containsKey("url") && x.containsKey("md5");'
-            then:
-              - ota.http_request.flash:
-                  url: !lambda 'return x["url"].as<std::string>();'
-                  md5: !lambda 'return x["md5"].as<std::string>();'
+    topic: ota/${device_model}/update
+    then:
+      - if:
+          condition:
+            lambda: |-
+              const char *ver = x["version"] | "";
+              const char *url = x["url"] | "";
+              const char *md5 = x["md5"] | "";
+              if (!url[0] || strlen(md5) != 32) return false;
+
+              unsigned n[4] = {0, 0, 0, 0};
+              unsigned c[4] = {0, 0, 0, 0};
+              if (sscanf(ver, "v%u.%u.%u-%u", &n[0], &n[1], &n[2], &n[3]) != 4) return false;
+              if (sscanf("${firmware_version}", "v%u.%u.%u-%u", &c[0], &c[1], &c[2], &c[3]) != 4) return false;
+
+              for (int i = 0; i < 4; i++) {
+                if (n[i] != c[i]) return n[i] > c[i];
+              }
+              return false;
+          then:
+            - logger.log:
+                format: "OTA offered %s, flashing"
+                args: ['(x["version"] | "")']
+            - script.execute:
+                id: ${ota_script_id}
+                url: !lambda 'return std::string(x["url"] | "");'
+                md5: !lambda 'return std::string(x["md5"] | "");'

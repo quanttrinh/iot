@@ -1,10 +1,9 @@
+substitutions:
+  firmware_version: dev
+
 packages:
   wifi: !include wifi.yaml
   mqtt: !include mqtt.yaml
-  ota: !include
-    file: ota.yaml
-    vars:
-      device_model: ${device_model}
 
 esphome:
   name_add_mac_suffix: true

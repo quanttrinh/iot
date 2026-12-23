@@ -40,7 +40,7 @@ jobs:
           ver="${INPUT_VER:-$(curl -fsSL https://pypi.org/pypi/esphome/json | jq -r '.info.version')}"
           echo "esphome_version=$ver" >> "$GITHUB_OUTPUT"
           echo "tag=v$(date -u +%y.%m.%d-%H%M)" >> "$GITHUB_OUTPUT"
-          configs=$(find configs -maxdepth 1 -name '*.yaml' ! -name 'secrets.yaml' | sort | jq -R -s -c 'split("\n")[:-1]')
+          configs=$(find configs/devices -maxdepth 1 -name '*.yaml' ! -name 'secrets.yaml' | sort | jq -R -s -c 'split("\n")[:-1]')
           echo "configs=$configs" >> "$GITHUB_OUTPUT"
 
   build:
@@ -64,7 +64,7 @@ jobs:
         with:
           path: |
             ~/.platformio
-            configs/.esphome/build
+            configs/devices/.esphome/build
           key: pio-${{ runner.os }}-${{ needs.discover.outputs.esphome_version }}-${{ hashFiles(matrix.config, 'configs/common/**') }}
           restore-keys: |
             pio-${{ runner.os }}-${{ needs.discover.outputs.esphome_version }}-
@@ -79,7 +79,7 @@ jobs:
         run: |
           model=$(basename "${{ matrix.config }}" .yaml)
           mkdir -p dist
-          fw=$(find configs/.esphome/build -type f \( -name '*.ota.uf2' -o -name 'firmware.ota.bin' -o -name 'firmware.bin' \) | head -n1)
+          fw=$(find configs/devices/.esphome/build -type f \( -name '*.ota.uf2' -o -name 'firmware.ota.bin' -o -name 'firmware.bin' \) | head -n1)
           [ -n "$fw" ] || { echo "No firmware binary found"; exit 1; }
           ext="${fw##*.}"
           cp "$fw" "dist/${model}.${ext}"
