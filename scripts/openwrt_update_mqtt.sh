@@ -40,14 +40,22 @@ printf '%s\n' "$models" | while IFS=' ' read -r model manifest_url; do
   [ -n "$model" ] || continue
 
   line=$(curl -fsSL --max-time 20 "$manifest_url" | \
-    jq -er 'select(((.version // "") != "") and ((.url // "") | startswith("https://")) and ((.md5 // "") | length == 32)) | "\(.version) \(.url) \(.md5)"') || continue
+    jq -er '. as $manifest |
+      ($manifest.ota // $manifest) as $ota |
+      select(($manifest.version // "") != "") |
+      select(($ota.url // "") | startswith("https://")) |
+      select((($ota.md5 // "") | length) == 32) |
+      "\($manifest.version) \($ota.url) \($ota.md5)"') || continue
   
   read -r version url md5 <<EOF
 $line
 EOF
   md5=$(printf '%s' "$md5" | tr 'A-Z' 'a-z')
 
-  fw="${FW_DIR}/${model}-${version}.bin"
+  asset_name=$(basename "${url%%\?*}")
+  ext="${asset_name##*.}"
+  [ "$ext" != "$asset_name" ] || ext=bin
+  fw="${FW_DIR}/${model}-${version}.ota.${ext}"
   if [ ! -f "$fw" ] || [ "$(md5sum "$fw" | awk '{print $1}')" != "$md5" ]; then
     rm -f "$fw"
     if curl -fsSL --max-time 120 -o "$fw.part" "$url" && \
@@ -60,7 +68,7 @@ EOF
     fi
   fi
 
-  for f in "$FW_DIR/${model}-"*.bin; do
+  for f in "$FW_DIR/${model}-v"*; do
     [ -e "$f" ] && [ "$f" != "$fw" ] && rm -f "$f"
   done
 
