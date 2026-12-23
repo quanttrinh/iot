@@ -19,7 +19,17 @@ flock -n 9 || exit 0
 trap 'rm -f "$FW_DIR"/*.part' EXIT INT TERM HUP
 
 mkdir -p "$FW_DIR"
-[ -e "$WEB_LINK" ] || ln -s "$FW_DIR" "$WEB_LINK"
+if [ -L "$WEB_LINK" ]; then
+  [ "$(readlink "$WEB_LINK")" = "$FW_DIR" ] || {
+    logger -t esphome-ota "Unexpected symlink at '$WEB_LINK'"
+    exit 1
+  }
+elif [ -e "$WEB_LINK" ]; then
+  logger -t esphome-ota "Path '$WEB_LINK' exists and is not the firmware symlink"
+  exit 1
+else
+  ln -s "$FW_DIR" "$WEB_LINK"
+fi
 
 LAN_IP="${LAN_IP:-$(ubus call "network.interface.${LAN_IFACE}" status 2>/dev/null | jq -r '.["ipv4-address"][0].address // empty' || true)}"
 [ -n "$LAN_IP" ] || { logger -t esphome-ota "No IPv4 address on interface '${LAN_IFACE}'"; exit 1; }
@@ -68,13 +78,16 @@ EOF
     fi
   fi
 
-  for f in "$FW_DIR/${model}-v"*; do
-    [ -e "$f" ] && [ "$f" != "$fw" ] && rm -f "$f"
-  done
-
   payload=$(jq -nc --arg version "$version" --arg url "http://${LAN_IP}/esphome-ota/$(basename "$fw")" --arg md5 "$md5" \
     '{version: $version, url: $url, md5: $md5}')
-  mqtt_pub "ota/${model}/update" "$payload" \
-    && logger -t esphome-ota "Published $model $version" \
-    || logger -t esphome-ota "MQTT publish failed for $model"
+  if mqtt_pub "ota/${model}/update" "$payload"; then
+    logger -t esphome-ota "Published $model $version"
+    for f in "$FW_DIR/${model}-v"*; do
+      if [ -e "$f" ] && [ "$f" != "$fw" ]; then
+        rm -f "$f"
+      fi
+    done
+  else
+    logger -t esphome-ota "MQTT publish failed for $model"
+  fi
 done

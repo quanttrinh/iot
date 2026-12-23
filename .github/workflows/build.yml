@@ -5,10 +5,14 @@ on:
     branches: [main]
     paths:
       - "configs/**"
+      - "components/**"
+      - "scripts/**"
       - ".github/workflows/build.yml"
   pull_request:
     paths:
       - "configs/**"
+      - "components/**"
+      - "scripts/**"
       - ".github/workflows/build.yml"
   workflow_dispatch:
     inputs:
