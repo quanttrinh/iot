@@ -101,7 +101,8 @@ static bool stream_to_flash(HTTPClient &http, size_t total, const char *expected
   md5::MD5Digest digest;
   digest.init();
 
-  RateLimiter<1000> progress;
+  uint32_t last_progress = millis();
+  bool progress_logged = false;
   size_t got = 0;
   uint32_t last_data = millis();
 
@@ -134,8 +135,12 @@ static bool stream_to_flash(HTTPClient &http, size_t total, const char *expected
       return false;
     }
     got += r;
-    if (progress.allow(millis()))
+    uint32_t now = millis();
+    if (!progress_logged || now - last_progress >= 1000) {
+      progress_logged = true;
+      last_progress = now;
       ESP_LOGD(TAG, "Progress: %u%%", (unsigned) ((uint64_t) got * 100 / total));
+    }
   }
 
   http.end();  // free the socket before finalising
