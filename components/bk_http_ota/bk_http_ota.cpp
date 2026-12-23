@@ -31,8 +31,9 @@ void BkHttpOta::dump_config() {
 }
 
 bool BkHttpOta::request(std::string_view url, std::string_view md5) {
-  if (this->busy_.exchange(true))
+  if (this->busy_)
     return false;
+  this->busy_ = true;
 
   if (!url.starts_with("http://") || url.size() >= sizeof(this->url_)) {
     ESP_LOGE(TAG, "Invalid URL (plain http:// only, max %u chars)", (unsigned) (sizeof(this->url_) - 1));

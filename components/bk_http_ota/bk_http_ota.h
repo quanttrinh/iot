@@ -1,6 +1,5 @@
 #pragma once
 
-#include <atomic>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -31,7 +30,7 @@ class BkHttpOta : public Component {
   char md5_[33]{};
   uint32_t http_timeout_ms_{10000};
   uint32_t stall_timeout_ms_{15000};
-  std::atomic<bool> busy_{false};
+  bool busy_{false};
 };
 
 template<typename... Ts> class FlashAction : public Action<Ts...> {
