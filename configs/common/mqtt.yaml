@@ -23,6 +23,7 @@ mqtt:
 text_sensor:
   - platform: template
     name: "Topic Prefix"
+    icon: mdi:tag-multiple
     id: topic_prefix_sensor
     update_interval: never
     state_topic: null
@@ -33,6 +34,7 @@ text_sensor:
 text:
   - platform: template
     name: Broker Host
+    icon: mdi:server
     id: mqtt_broker
     mode: text
     min_length: 1
@@ -46,6 +48,7 @@ text:
       sorting_group_id: sorting_group_mqtt
   - platform: template
     name: MQTT Username
+    icon: mdi:account
     id: mqtt_username
     mode: text
     min_length: 0
@@ -58,6 +61,7 @@ text:
       sorting_group_id: sorting_group_mqtt
   - platform: template
     name: MQTT Password
+    icon: mdi:lock
     id: mqtt_password
     mode: password
     min_length: 0
@@ -72,6 +76,7 @@ text:
 number:
   - platform: template
     name: Broker Port
+    icon: mdi:ethernet
     id: mqtt_port
     mode: box
     min_value: 1
@@ -88,6 +93,7 @@ number:
 button:
   - platform: template
     name: Save MQTT Settings
+    icon: mdi:content-save
     web_server:
       sorting_weight: 6
       sorting_group_id: sorting_group_mqtt

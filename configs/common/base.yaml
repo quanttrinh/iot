@@ -47,6 +47,7 @@ text_sensor:
   - platform: template
     id: device_model
     name: "Model"
+    icon: mdi:chip
     update_interval: never
     entity_category: diagnostic
     state_topic: null
@@ -56,6 +57,7 @@ text_sensor:
   - platform: template
     id: firmware_version
     name: "Firmware Version"
+    icon: mdi:tag
     update_interval: never
     entity_category: diagnostic
     state_topic: null
@@ -64,6 +66,7 @@ text_sensor:
       sorting_group_id: sorting_group_device
   - platform: version
     name: "ESPHome Version"
+    icon: mdi:information-outline
     hide_timestamp: true
     hide_hash: true
     state_topic: null
@@ -74,17 +77,20 @@ text_sensor:
 button:
   - platform: restart
     name: Restart
+    icon: mdi:restart
     id: restart_button
     web_server:
       sorting_weight: 10
       sorting_group_id: sorting_group_device
   - platform: safe_mode
     name: "Restart (Safe Mode)"
+    icon: mdi:shield-refresh
     web_server:
       sorting_weight: 11
       sorting_group_id: sorting_group_device
   - platform: factory_reset
     name: Restart with Factory Default Settings
+    icon: mdi:factory
     id: factory_reset_button
     web_server:
       sorting_weight: 12

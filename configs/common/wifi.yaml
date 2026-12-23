@@ -7,18 +7,21 @@ text_sensor:
   - platform: wifi_info
     ip_address:
       name: IP Address
+      icon: mdi:ip-network
       state_topic: null
       web_server:
         sorting_weight: 0
         sorting_group_id: sorting_group_wifi
     mac_address:
       name: MAC Address
+      icon: mdi:network
       state_topic: null
       web_server:
         sorting_weight: 1
         sorting_group_id: sorting_group_wifi
     bssid:
       name: BSSID
+      icon: mdi:access-point-network
       state_topic: null
       web_server:
         sorting_weight: 3
@@ -34,6 +37,7 @@ text_sensor:
 sensor:
   - platform: wifi_signal
     name: Signal
+    icon: mdi:wifi
     update_interval: 15s
     state_topic: null
     web_server:
@@ -43,6 +47,7 @@ sensor:
 text:
   - platform: template
     name: SSID
+    icon: mdi:form-textbox
     id: wifi_ssid_input
     mode: text
     min_length: 1
@@ -54,6 +59,7 @@ text:
       sorting_group_id: sorting_group_wifi
   - platform: template
     name: Password
+    icon: mdi:form-textbox-password
     id: wifi_password_input
     mode: password
     min_length: 0
@@ -67,6 +73,7 @@ text:
 button:
   - platform: template
     name: Save Wifi Settings
+    icon: mdi:content-save
     web_server:
       sorting_weight: 6
       sorting_group_id: sorting_group_wifi

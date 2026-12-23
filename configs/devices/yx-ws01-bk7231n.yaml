@@ -59,6 +59,7 @@ text_sensor:
   - platform: libretiny
     version:
       name: LibreTiny Version
+      icon: mdi:chip
       state_topic: null
       web_server:
         sorting_weight: 3
